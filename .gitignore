@@ -1,0 +1,23 @@
+# Personal Cursor MCP config (contains local paths; use .cursor/mcp.example.json as template)
+.cursor/mcp.json
+
+# Personal FM24 save data & local snapshot history (demo data is in *.demo.js)
+planner/data.js
+planner/profiles.js
+planner/snapshots/
+
+# FM save files
+*.fm
+
+# Logs & runtime artifacts
+logs/
+*.log
+
+# Node dependencies
+node_modules/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

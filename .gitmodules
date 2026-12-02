@@ -1,0 +1,3 @@
+[submodule "fm-open-scout"]
+	path = fm-open-scout
+	url = https://github.com/FBTOY/fm-open-scout.git

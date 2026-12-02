@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FM24 War Room · 阵容规划与引援战情室</title>
+  <script>
+    (function () {
+      var t = localStorage.getItem('fm_planner_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="club-brand">
+      <div class="club-badge" id="club-badge">WR</div>
+      <div>
+        <div class="club-title">
+          <span id="club-name">加载中...</span>
+          <span class="formation-pill" id="formation-pill">--</span>
+        </div>
+        <div class="club-meta" id="club-meta"></div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="planner" role="tab" aria-selected="true">
+          <span>阵容规划</span>
+          <span class="tab-count">11人</span>
+        </button>
+        <button class="nav-tab" data-tab="targets" role="tab" aria-selected="false">
+          <span>候选球员名单</span>
+          <span class="tab-count" id="targets-count">0</span>
+        </button>
+        <button class="nav-tab" data-tab="mentoring" role="tab" aria-selected="false">
+          <span>辅导小组</span>
+          <span class="tab-count" id="mentoring-count">0</span>
+        </button>
+        <button class="nav-tab" data-tab="growth" role="tab" aria-selected="false">
+          <span>成长与体检</span>
+          <span class="tab-count" id="growth-count">0</span>
+        </button>
+      </nav>
+      <div class="topbar-actions">
+        <button class="btn-compare" id="btn-theme" title="切换浅色 / 深色主题">
+          🌙 深色
+        </button>
+        <button class="btn-compare" id="btn-open-compare" title="打开双人属性对比抽屉">
+          ⇄ 对比 <span class="compare-badge" id="compare-count">0</span>
+        </button>
+        <button class="btn-reload" id="btn-sync" title="一键从本地最新存档同步数据（0 token）">
+          ⚡ 同步存档
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- TAB 1: 11人阵型图 + 位置深度排序 -->
+    <section class="view-section active" id="view-planner">
+      <div class="planner-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span id="pitch-title">11人阵型规划</span>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><i class="dot dot-good"></i>充裕</span>
+              <span class="legend-item"><i class="dot dot-warn"></i>偏薄</span>
+              <span class="legend-item"><i class="dot dot-weak"></i>急需补强</span>
+            </div>
+          </div>
+
+          <div class="pitch-wrap">
+            <div class="pitch-board">
+              <svg class="pitch-svg" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true">
+                <!-- 外框 -->
+                <rect x="14" y="14" width="372" height="472" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" />
+                <!-- 中线与中圈 -->
+                <line x1="14" y1="250" x2="386" y2="250" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" />
+                <circle cx="200" cy="250" r="46" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" />
+                <circle cx="200" cy="250" r="2.5" fill="rgba(255,255,255,0.4)" />
+                <!-- 上方禁区（进攻方向） -->
+                <rect x="96" y="14" width="208" height="72" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" />
+                <rect x="144" y="14" width="112" height="28" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" />
+                <path d="M 160 86 A 46 46 0 0 0 240 86" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" />
+                <!-- 下方禁区（己方球门） -->
+                <rect x="96" y="414" width="208" height="72" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" />
+                <rect x="144" y="458" width="112" height="28" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" />
+                <path d="M 160 414 A 46 46 0 0 1 240 414" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" />
+              </svg>
+              <div class="pitch-nodes" id="pitch-nodes"></div>
+            </div>
+          </div>
+
+          <div class="tactics-footer">
+            <div class="tactics-notes-title">战术与规划要点</div>
+            <ul class="tactics-notes-list" id="tactics-notes"></ul>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="depth-header" id="depth-header"></div>
+          <div class="depth-list" id="depth-list"></div>
+          <div class="slot-strip" id="slot-strip"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 候选球员名单 -->
+    <section class="view-section" id="view-targets">
+      <div class="toolbar">
+        <div class="filter-group" id="pos-filters"></div>
+        <div class="toolbar-controls">
+          <select class="sort-select" id="track-filter" aria-label="按跟进状态筛选">
+            <option value="ALL">全部跟进状态</option>
+            <option value="watching">观察中</option>
+            <option value="bid">已报价</option>
+            <option value="signed">已签下</option>
+            <option value="dropped">已放弃</option>
+          </select>
+          <select class="sort-select" id="priority-filter" aria-label="按优先级筛选">
+            <option value="ALL">全部推荐级别</option>
+            <option value="S">强烈推荐</option>
+            <option value="A">优先考虑</option>
+            <option value="FREE">免签/合同年机会</option>
+            <option value="B">备选观察</option>
+          </select>
+          <select class="sort-select" id="sort-select" aria-label="排序方式">
+            <option value="priority">按推荐优先级</option>
+            <option value="ca">按当前能力 (CA)</option>
+            <option value="pa">按潜力 (PA)</option>
+            <option value="age">按年龄 (年轻优先)</option>
+          </select>
+          <input class="search-input" id="search-input" type="search" placeholder="搜索姓名 / 俱乐部 / 点评..." />
+        </div>
+      </div>
+
+      <div class="targets-grid" id="targets-grid"></div>
+    </section>
+
+    <!-- TAB 3: 辅导小组 -->
+    <section class="view-section" id="view-mentoring">
+      <div class="mentoring-banner" id="mentoring-banner"></div>
+      <div class="mentoring-grid" id="mentoring-grid"></div>
+      <div class="avoid-panel" id="mentoring-avoid"></div>
+    </section>
+
+    <!-- TAB 4: 成长追踪与合同体检 -->
+    <section class="view-section" id="view-growth">
+      <div class="growth-summary-bar" id="growth-summary-bar"></div>
+      <div class="growth-layout">
+        <div class="panel">
+          <div class="panel-header growth-panel-head">
+            <div class="panel-title">
+              <span>📈 球员成长追踪榜</span>
+              <span class="sub-badge" id="growth-range-label">--</span>
+            </div>
+            <div class="filter-group" id="growth-filters">
+              <button type="button" class="filter-pill active" data-gfilter="all">全部</button>
+              <button type="button" class="filter-pill" data-gfilter="up">仅上涨</button>
+              <button type="button" class="filter-pill" data-gfilter="down">仅下滑</button>
+              <button type="button" class="filter-pill" data-gfilter="loan">仅外租</button>
+            </div>
+          </div>
+          <div class="growth-list" id="growth-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">📋 合同与租借预警（12个月内）</div>
+            <span class="sub-badge" id="wage-summary-label">--</span>
+          </div>
+          <div class="alerts-wrap" id="alerts-wrap"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 球员完整属性 & 双人对比右侧抽屉 -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="player-drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div class="drawer-tabs">
+        <button type="button" class="drawer-tab active" data-dmode="profile">球员属性详情</button>
+        <button type="button" class="drawer-tab" data-dmode="compare">双人同屏对比</button>
+      </div>
+      <button type="button" class="drawer-close" id="drawer-close" aria-label="关闭">✕</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./data.demo.js"></script>
+  <script src="./profiles.demo.js"></script>
+  <script src="./data.js" onerror="void 0"></script>
+  <script src="./profiles.js" onerror="void 0"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

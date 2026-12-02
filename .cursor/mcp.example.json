@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "fm-open-scout": {
+      "command": "node",
+      "args": [
+        "<YOUR_REPO_PATH>/fm-open-scout/mcp/server.js"
+      ],
+      "env": {
+        "FM_SAVE_DIRS": "<YOUR_DOCUMENTS>/Sports Interactive/Football Manager 2024/games",
+        "FM_OPEN_SCOUT_QUIET": "1"
+      }
+    }
+  }
+}
